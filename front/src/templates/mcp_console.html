@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Console MCP{% endblock %}
+
+{% block content %}
+<h1>Console MCP</h1>
+
+<p>Utilisateur courant : <code>{{ user_id }}</code></p>
+
+<section class="panel">
+    <h2>Session MCP</h2>
+    <button id="btn-start-session" class="btn">Initialiser la session MCP</button>
+    <pre id="session-result" class="output"></pre>
+</section>
+
+<section class="panel">
+    <h2>Appel MCP (forward)</h2>
+    <textarea id="mcp-payload" rows="8" style="width:100%;">
+{
+  "example": "payload"
+}
+    </textarea>
+    <button id="btn-send-mcp" class="btn">Envoyer</button>
+    <pre id="mcp-result" class="output"></pre>
+</section>
+{% endblock %}

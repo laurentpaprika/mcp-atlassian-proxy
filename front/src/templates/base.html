@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}MCP Atlassian Front{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+<nav>
+    <div class="nav-left">
+        <a href="{{ url_for('ui.index') }}">Accueil</a>
+        <a href="{{ url_for('ui.mcp_console') }}">Console MCP</a>
+    </div>
+</nav>
+<main>
+    {% block content %}{% endblock %}
+</main>
+</body>
+</html>

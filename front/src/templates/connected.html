@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Connecté Atlassian{% endblock %}
+
+{% block content %}
+<h1>Connexion Atlassian réussie 🎉</h1>
+
+<p>Vous pouvez maintenant utiliser l'intégration MCP.</p>
+
+<p>
+    <a class="btn" href="{{ url_for('ui.index') }}">Retour à l'accueil</a>
+    <a class="btn" href="{{ url_for('ui.mcp_console') }}">Ouvrir la console MCP</a>
+</p>
+{% endblock %}

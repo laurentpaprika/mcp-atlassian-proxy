@@ -1,0 +1,102 @@
+version: "3.9"
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - mcp_net
+
+  mcp-atlassian:
+    image: ghcr.io/sooperset/mcp-atlassian:latest
+    container_name: mcp-atlassian
+    restart: unless-stopped
+    environment:
+      - CONFLUENCE_DEFAULT_LIMIT=5
+      - CONFLUENCE_URL=${CONFLUENCE_URL}
+      - JIRA_URL=${JIRA_URL}
+      - ATLASSIAN_OAUTH_ENABLE=true
+      - ATLASSIAN_OAUTH_REDIRECT_URI=http://localhost:5001/oauth/atlassian/callback
+      - ATLASSIAN_OAUTH_CLIENT_ID=${ATLASSIAN_OAUTH_CLIENT_ID}
+      - ATLASSIAN_OAUTH_CLIENT_SECRET=${ATLASSIAN_OAUTH_CLIENT_SECRET}
+      - ATLASSIAN_OAUTH_CLOUD_ID=${ATLASSIAN_OAUTH_CLOUD_ID}
+      - ATLASSIAN_DISABLE_GLOBAL_TOKENS=true
+      - ATLASSIAN_OAUTH_SCOPE=read:confluence-space.summary read:confluence-props read:confluence-content.all read:confluence-content.summary search:confluence read:jira-work read:jira-user offline_access read:confluence-user read:confluence-groups
+      
+      #logs
+      - MCP_VERY_VERBOSE=true
+      - MCP_LOGGING_STDOUT=true
+      
+    command: [ "--transport", "streamable-http", "--port", "8000", "-vv" ]
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+    networks:
+      - mcp_net
+
+  mcp-atlassian-proxy:
+    build:
+      context: ./mcp-atlassian-proxy
+      dockerfile: Dockerfile
+    container_name: mcp-atlassian-proxy
+    restart: unless-stopped
+    environment:
+      # Connexion Redis
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+
+      # Config OAuth Atlassian 
+      ATLASSIAN_CLIENT_ID: ${ATLASSIAN_CLIENT_ID}
+      ATLASSIAN_CLIENT_SECRET: ${ATLASSIAN_CLIENT_SECRET}
+
+      # URL de callback vue par Atlassian 
+      ATLASSIAN_REDIRECT_URI: "http://localhost:5001/oauth/atlassian/callback"
+
+      # Scopes nécessaires
+      ATLASSIAN_SCOPES: "read:confluence-space.summary read:confluence-props read:confluence-content.all read:confluence-content.summary search:confluence read:jira-work read:jira-user offline_access read:confluence-user read:confluence-groups"
+
+      # Connexion vers le service mcp-atlassian dans le réseau docker
+      MCP_ATLASSIAN_HOST: "mcp-atlassian"
+      MCP_ATLASSIAN_PORT: "8000"
+
+      # Port interne Flask proxy
+      FLASK_ENV: "production"
+      FRONT_BASE_URL: "http://localhost:8080"
+    depends_on:
+      - redis
+      - mcp-atlassian
+    ports:
+      - "5001:5000"  
+    networks:
+      - mcp_net
+
+  front:
+    build:
+      context: ./front
+      dockerfile: Dockerfile
+    container_name: front
+    restart: unless-stopped
+    environment:
+      PROXY_BASE_URL: ${PROXY_BASE_URL}
+      PROXY_PUBLIC_BASE_URL: "http://localhost:5001"
+
+      FRONT_PORT: ${FRONT_PORT}
+
+      DEFAULT_USER_ID: ${DEFAULT_USER_ID}
+      FLASK_DEBUG: ${FLASK_DEBUG}
+
+      FLASK_ENV: "production"
+    depends_on:
+      - mcp-atlassian-proxy
+    ports:
+      - "8080:5000"  
+    networks:
+      - mcp_net
+
+networks:
+  mcp_net:
+    driver: bridge

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Accueil - MCP Atlassian{% endblock %}
+
+{% block content %}
+<h1>MCP Atlassian Front</h1>
+
+<p>Utilisateur interne : <code>{{ user_id }}</code></p>
+
+{% if auth.authenticated and auth.profile %}
+    <p>
+        Compte Atlassian : 
+        <strong>{{ auth.profile.display_name or 'Inconnu' }}</strong>
+        {% if auth.profile.email %}
+            (<code>{{ auth.profile.email }}</code>)
+        {% endif %}
+    </p>
+{% endif %}
+
+{% if auth.error %}
+    <div class="alert alert-error">
+        Impossible de joindre le proxy MCP ({{ auth.error }}).
+    </div>
+{% elif auth.authenticated %}
+    <div class="alert alert-success">
+        Connecté à Atlassian ✅
+    </div>
+    <p>
+        <a class="btn" href="{{ url_for('ui.mcp_console') }}">Aller à la console MCP</a>
+    </p>
+{% else %}
+    <div class="alert alert-warning">
+        Vous n'êtes pas encore connecté à Atlassian.
+    </div>
+    <p>
+        <a class="btn" href="{{ url_for('ui.connect') }}">Connecter Atlassian</a>
+    </p>
+{% endif %}
+{% endblock %}
